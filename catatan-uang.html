@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Catatan Uang</title>
+<style>
+:root{
+  --bg1:#cfe3ff;--bg2:#f1d8ff;--bg3:#ffe2cf;
+  --b1:#6f9dff;--b2:#ff8fd0;--b3:#ffbd70;
+  --text:#14161f;--muted:rgba(20,22,31,.58);
+  --glass:rgba(255,255,255,.36);--glass2:rgba(255,255,255,.6);
+  --edge:rgba(255,255,255,.75);--shadow:rgba(40,50,100,.2);
+  --in:#078a5c;--out:#d8353b;--accent:#0a7aff;--onaccent:#fff;
+  box-sizing:border-box;color-scheme:light;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg1:#0b0f20;--bg2:#190f2e;--bg3:#1d1320;
+  --b1:#2d58f0;--b2:#a62cf5;--b3:#f0623a;
+  --text:#f3f5ff;--muted:rgba(243,245,255,.6);
+  --glass:rgba(255,255,255,.09);--glass2:rgba(255,255,255,.17);
+  --edge:rgba(255,255,255,.24);--shadow:rgba(0,0,0,.5);
+  --in:#3ddc97;--out:#ff6b70;--accent:#4aa3ff;--onaccent:#04101f;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg1:#0b0f20;--bg2:#190f2e;--bg3:#1d1320;
+  --b1:#2d58f0;--b2:#a62cf5;--b3:#f0623a;
+  --text:#f3f5ff;--muted:rgba(243,245,255,.6);
+  --glass:rgba(255,255,255,.09);--glass2:rgba(255,255,255,.17);
+  --edge:rgba(255,255,255,.24);--shadow:rgba(0,0,0,.5);
+  --in:#3ddc97;--out:#ff6b70;--accent:#4aa3ff;--onaccent:#04101f;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.photo{position:fixed;inset:0;z-index:0;background:center/cover no-repeat;opacity:0;transition:opacity .6s;pointer-events:none}
+.photo.on{opacity:1}
+.photo::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--dim,.25)}
+.blob{position:fixed;left:0;top:0;z-index:0;border-radius:50%;pointer-events:none;will-change:transform;opacity:.85;transition:opacity .3s;background:radial-gradient(circle,var(--c) 0%,transparent 68%)}
+.blob.a{--c:var(--b1)}.blob.b{--c:var(--b2)}.blob.c{--c:var(--b3)}
+.blob.held{opacity:1}
+.hasphoto .blob{opacity:.5}.hasphoto .blob.held{opacity:.85}
+.head{display:flex;align-items:flex-start;justify-content:space-between}
+.gear{width:44px;height:44px;border-radius:50%;color:var(--text);font-size:22px;cursor:pointer;display:grid;place-items:center;margin-top:4px;padding:0;transition:transform .5s cubic-bezier(.34,1.5,.5,1)}
+.gear:active{transform:rotate(60deg) scale(.9)}
+.set h3{margin:16px 2px 8px;font-size:15px;color:var(--muted);font-weight:600}
+.sw{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.sw button{aspect-ratio:1;border-radius:50%;border:2px solid var(--edge);cursor:pointer;padding:0;box-shadow:inset 0 2px 4px rgba(255,255,255,.5),0 4px 10px var(--shadow);transition:transform .35s cubic-bezier(.34,1.5,.5,1)}
+.sw button:active{transform:scale(.88)}
+.pick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.pick label{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.pick input{width:100%;height:44px;border:1px solid var(--edge);border-radius:14px;background:none;padding:2px;cursor:pointer}
+.rowbtn{display:flex;gap:10px;margin-top:10px}
+.rowbtn button,.file{flex:1;text-align:center;font:inherit;font-weight:600;font-size:15px;padding:12px;border-radius:16px;border:1px solid var(--edge);background:var(--glass);color:var(--text);cursor:pointer}
+.set input[type=range]{width:100%;accent-color:var(--accent)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;color:var(--text);
+  font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:linear-gradient(160deg,var(--bg1),var(--bg2) 55%,var(--bg3));background-attachment:fixed}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10}
+.glass{background:var(--glass);border:1px solid var(--edge);
+  -webkit-backdrop-filter:blur(26px) saturate(185%);backdrop-filter:blur(26px) saturate(185%);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.12),0 10px 30px var(--shadow)}
+main{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:22px 16px 150px}
+h1{font-size:34px;line-height:1.1;margin:6px 4px 2px;font-weight:800;letter-spacing:-.8px}
+.sub{margin:0 4px 18px;color:var(--muted);font-size:15px}
+.hero{border-radius:32px;padding:22px 22px 18px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.32) 50%,transparent 62%);transform:translateX(-120%);animation:sheen 8s ease-in-out infinite;pointer-events:none}
+@keyframes sheen{0%,55%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+.hero small{color:var(--muted);font-size:14px}
+.bal{font-size:42px;font-weight:800;letter-spacing:-1.5px;margin:2px 0 16px;font-variant-numeric:tabular-nums;word-break:break-word}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chip{border-radius:20px;padding:12px 14px;background:var(--glass);border:1px solid var(--edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.chip span{display:block;font-size:13px;color:var(--muted)}
+.chip b{font-size:17px;font-variant-numeric:tabular-nums}
+.chip.in b{color:var(--in)}.chip.out b{color:var(--out)}
+.seg{display:flex;gap:4px;padding:4px;border-radius:999px;position:relative}
+.seg button{position:relative;z-index:1;flex:1;border:0;background:none;color:var(--muted);font:inherit;font-weight:600;font-size:15px;padding:9px 8px;border-radius:999px;cursor:pointer;transition:background .2s,color .2s}
+.seg button[aria-pressed="true"]{color:var(--text)}
+.pill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;background:var(--glass2);border:1px solid var(--edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 3px 12px var(--shadow);transition:transform .55s cubic-bezier(.34,1.5,.5,1),width .55s cubic-bezier(.34,1.5,.5,1);pointer-events:none}
+.pill.go{animation:squish .55s ease-out}
+@keyframes squish{35%{scale:1.14 .88}}
+.seg.filter{margin:18px 0 6px}
+.day{margin:20px 6px 8px;font-size:14px;font-weight:600;color:var(--muted);display:flex;justify-content:space-between}
+.group{border-radius:26px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--edge)}
+.row:first-child{border-top:0}
+.row.pop{animation:pop .55s cubic-bezier(.34,1.5,.5,1)}
+.row.out{animation:outro .24s ease-in forwards}
+@keyframes pop{from{opacity:0;transform:translateY(-16px) scale(.9)}}
+@keyframes outro{to{opacity:0;transform:translateX(70px) scale(.96)}}
+.ico{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:21px;background:var(--glass2);flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+.meta{flex:1;min-width:0}
+.meta b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta span{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.amt.in{color:var(--in)}.amt.out{color:var(--out)}
+.del{border:0;background:none;color:var(--muted);font-size:20px;line-height:1;width:32px;height:32px;border-radius:50%;cursor:pointer;flex:none}
+.del:hover,.del:focus-visible{background:var(--glass2);color:var(--text)}
+.empty{text-align:center;padding:40px 24px;border-radius:26px;margin-top:20px;color:var(--muted)}
+.empty b{display:block;color:var(--text);font-size:18px;margin-bottom:4px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px));pointer-events:none}
+.add{pointer-events:auto;border:0;cursor:pointer;display:flex;align-items:center;gap:8px;font:inherit;font-weight:700;font-size:17px;color:var(--text);padding:15px 28px;border-radius:999px;transition:transform .15s}
+.add:active{transform:scale(.96)}
+.add i{font-style:normal;font-size:24px;line-height:1}
+.scrim{position:fixed;inset:0;z-index:20;background:rgba(10,14,30,.35);opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:30;max-width:560px;margin:0 auto;border-radius:34px 34px 0 0;padding:10px 20px calc(22px + env(safe-area-inset-bottom,0px));
+  transform:translateY(105%);transition:transform .38s cubic-bezier(.2,.9,.25,1);max-height:92vh;overflow:auto;
+  background:var(--glass2)}
+.sheet.on{transform:none}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--muted);opacity:.5;margin:2px auto 14px}
+.sheet h2{margin:0 0 12px;font-size:20px;text-align:center}
+.amount{display:flex;align-items:baseline;justify-content:center;gap:8px;margin:18px 0 6px}
+.amount span{font-size:22px;color:var(--muted);font-weight:600}
+.amount input{background:none;border:0;outline:0;color:var(--text);font:inherit;font-size:42px;font-weight:800;letter-spacing:-1px;width:100%;max-width:260px;text-align:left;font-variant-numeric:tabular-nums}
+.amount input::placeholder{color:var(--muted);opacity:.6}
+.err{min-height:20px;text-align:center;color:var(--out);font-size:14px;margin:0 0 6px}
+.cats{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+.cat{border:1px solid var(--edge);background:var(--glass);color:var(--text);font:inherit;font-size:15px;padding:8px 14px;border-radius:999px;cursor:pointer}
+.cat[aria-pressed="true"]{background:var(--accent);color:var(--onaccent);border-color:transparent;font-weight:600}
+.field{display:flex;gap:10px;margin-bottom:16px}
+.field input{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--text);padding:13px 16px;border-radius:16px;background:var(--glass);border:1px solid var(--edge);outline:0}
+.field input:focus{border-color:var(--accent)}
+.field input[type=date]{flex:0 0 auto;width:150px}
+.save{width:100%;border:0;cursor:pointer;font:inherit;font-weight:700;font-size:17px;padding:16px;border-radius:18px;background:var(--accent);color:var(--onaccent);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.45),0 8px 22px var(--shadow)}
+.save:active{transform:scale(.98)}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);z-index:40;padding:12px 18px;border-radius:999px;display:flex;gap:14px;align-items:center;opacity:0;pointer-events:none;transition:.25s;font-size:15px;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{border:0;background:none;color:var(--accent);font:inherit;font-weight:700;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="photo" id="photo"></div>
+<div class="blob a"></div><div class="blob b"></div><div class="blob c"></div>
+
+<main>
+  <div class="head"><h1>Catatan Uang</h1><button class="gear glass" id="gearBtn" aria-label="Pengaturan tampilan">&#9881;&#xFE0E;</button></div>
+  <p class="sub" id="bulan"></p>
+
+  <section class="hero glass" aria-label="Ringkasan">
+    <small>Saldo saat ini</small>
+    <div class="bal" id="saldo">Rp 0</div>
+    <div class="chips">
+      <div class="chip in"><span>Pemasukan bulan ini</span><b id="inM">Rp 0</b></div>
+      <div class="chip out"><span>Pengeluaran bulan ini</span><b id="outM">Rp 0</b></div>
+    </div>
+  </section>
+
+  <div class="seg filter glass" id="filter" role="group" aria-label="Filter">
+    <button data-f="all" aria-pressed="true">Semua</button>
+    <button data-f="in" aria-pressed="false">Masuk</button>
+    <button data-f="out" aria-pressed="false">Keluar</button>
+  </div>
+
+  <div id="list"></div>
+</main>
+
+<div class="bar"><button class="add glass" id="openBtn"><i>＋</i>Catat</button></div>
+
+<div class="scrim" id="scrim"></div>
+<section class="sheet glass" id="sheet" role="dialog" aria-modal="true" aria-label="Tambah catatan">
+  <div class="grab"></div>
+  <div class="seg glass" id="typeSeg" role="group" aria-label="Jenis">
+    <button data-t="out" aria-pressed="true">Pengeluaran</button>
+    <button data-t="in" aria-pressed="false">Pemasukan</button>
+  </div>
+  <div class="amount"><span>Rp</span><input id="amount" inputmode="numeric" placeholder="0" autocomplete="off" aria-label="Nominal"></div>
+  <p class="err" id="err" role="alert"></p>
+  <div class="cats" id="cats"></div>
+  <div class="field">
+    <input id="note" placeholder="Catatan (opsional)" maxlength="60" aria-label="Catatan">
+    <input id="date" type="date" aria-label="Tanggal">
+  </div>
+  <button class="save" id="saveBtn">Simpan catatan</button>
+</section>
+
+<section class="sheet set glass" id="setSheet" role="dialog" aria-modal="true" aria-label="Pengaturan tampilan">
+  <div class="grab"></div><h2>Tampilan</h2>
+  <div class="seg glass" id="modeSeg" role="group" aria-label="Mode">
+    <button data-m="auto" aria-pressed="true">Otomatis</button>
+    <button data-m="light" aria-pressed="false">Terang</button>
+    <button data-m="dark" aria-pressed="false">Gelap</button>
+  </div>
+  <h3>Tema warna</h3><div class="sw" id="sw"></div>
+  <h3>Warna sendiri</h3>
+  <div class="pick" id="pick">
+    <label>Liquid 1<input type="color" data-i="0"></label>
+    <label>Liquid 2<input type="color" data-i="1"></label>
+    <label>Liquid 3<input type="color" data-i="2"></label>
+    <label>Latar<input type="color" data-i="3"></label>
+  </div>
+  <h3>Foto latar</h3>
+  <div class="rowbtn"><label class="file">Pilih foto<input type="file" id="photoIn" accept="image/*" hidden></label><button id="photoOff">Hapus foto</button></div>
+  <h3>Gelapkan foto</h3>
+  <input type="range" id="dim" min="0" max="70" value="25" aria-label="Gelapkan foto">
+  <div class="rowbtn"><button id="resetTheme">Tema bawaan</button><button id="resetPos">Reset posisi liquid</button></div>
+</section>
+
+<div class="toast glass" id="toast"><span id="toastMsg"></span><button id="undo">Urungkan</button></div>
+
+<script>
+const KEY = 'catatan-uang-v1';
+const CATS = {
+  out: [['🍜','Makan'],['🚌','Transport'],['🛍️','Belanja'],['🧾','Tagihan'],['🎬','Hiburan'],['✨','Lainnya']],
+  out_i: null,
+  in:  [['💼','Gaji'],['🎁','Bonus'],['💸','Transfer'],['✨','Lainnya']]
+};
+let items = [], filter = 'all', type = 'out', cat = null, lastDeleted = null, toastT, newId = null;
+try { items = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { items = []; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) {} };
+
+const $ = id => document.getElementById(id);
+const rp = n => 'Rp\u00a0' + Math.abs(n).toLocaleString('id-ID');
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const todayStr = () => ymd(new Date());
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const icon = it => (CATS[it.type].find(c => c[1] === it.cat) || ['•'])[0];
+
+function dayLabel(s) {
+  const t = todayStr(), y = new Date(); y.setDate(y.getDate() - 1);
+  if (s === t) return 'Hari ini';
+  if (s === ymd(y)) return 'Kemarin';
+  const [Y, M, D] = s.split('-').map(Number);
+  return new Date(Y, M - 1, D).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+let shown = 0, raf;
+function tween(to) {
+  cancelAnimationFrame(raf);
+  const from = shown, t0 = performance.now(), dur = matchMedia('(prefers-reduced-motion:reduce)').matches ? 1 : 750;
+  const step = t => {
+    const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    shown = Math.round(from + (to - from) * e);
+    $('saldo').textContent = (shown < 0 ? '−' : '') + rp(shown);
+    if (p < 1) raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+}
+
+function render() {
+  const month = todayStr().slice(0, 7);
+  let bal = 0, inM = 0, outM = 0;
+  for (const it of items) {
+    const v = it.type === 'in' ? it.amount : -it.amount;
+    bal += v;
+    if (it.date.startsWith(month)) { if (it.type === 'in') inM += it.amount; else outM += it.amount; }
+  }
+  tween(bal);
+  $('inM').textContent = rp(inM);
+  $('outM').textContent = rp(outM);
+  $('bulan').textContent = new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+
+  const shown = items.filter(i => filter === 'all' || i.type === filter)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+  if (!shown.length) {
+    $('list').innerHTML = '<div class="empty glass"><b>Belum ada catatan</b>Ketuk Catat untuk menambah pengeluaran atau pemasukan pertamamu.</div>';
+    return;
+  }
+  const groups = {};
+  shown.forEach(i => (groups[i.date] = groups[i.date] || []).push(i));
+  $('list').innerHTML = Object.keys(groups).map(d => {
+    const net = groups[d].reduce((s, i) => s + (i.type === 'in' ? i.amount : -i.amount), 0);
+    return `<div class="day"><span>${dayLabel(d)}</span><span>${net < 0 ? '−' : net > 0 ? '+' : ''}${rp(net)}</span></div>
+    <div class="group glass">${groups[d].map(i => `
+      <div class="row${i.id === newId ? ' pop' : ''}">
+        <div class="ico" aria-hidden="true">${icon(i)}</div>
+        <div class="meta"><b>${esc(i.note || i.cat)}</b><span>${esc(i.cat)}</span></div>
+        <div class="amt ${i.type}">${i.type === 'in' ? '+' : '−'}${rp(i.amount)}</div>
+        <button class="del" data-id="${i.id}" aria-label="Hapus catatan">×</button>
+      </div>`).join('')}</div>`;
+  }).join('');
+}
+
+function renderCats() {
+  const list = CATS[type];
+  if (!cat || !list.some(c => c[1] === cat)) cat = list[0][1];
+  $('cats').innerHTML = list.map(c =>
+    `<button class="cat" data-c="${c[1]}" aria-pressed="${c[1] === cat}">${c[0]} ${c[1]}</button>`).join('');
+}
+
+function openSheet() {
+  $('amount').value = ''; $('note').value = ''; $('err').textContent = '';
+  $('date').value = todayStr(); $('date').max = todayStr();
+  renderCats();
+  $('scrim').classList.add('on'); $('sheet').classList.add('on');
+  setTimeout(() => $('amount').focus(), 300);
+}
+function closeSheet() { $('scrim').classList.remove('on'); $('sheet').classList.remove('on'); $('setSheet').classList.remove('on'); }
+
+function toast(msg, withUndo) {
+  $('toastMsg').textContent = msg;
+  $('undo').style.display = withUndo ? '' : 'none';
+  $('toast').classList.add('on');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => $('toast').classList.remove('on'), 4000);
+}
+
+$('openBtn').onclick = openSheet;
+$('scrim').onclick = closeSheet;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+
+$('filter').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  filter = b.dataset.f;
+  [...$('filter').children].forEach(x => x.setAttribute('aria-pressed', x === b));
+  placePill($('filter'), true);
+  render();
+};
+$('typeSeg').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  type = b.dataset.t;
+  [...$('typeSeg').children].forEach(x => x.setAttribute('aria-pressed', x === b));
+  placePill($('typeSeg'), true);
+  cat = null; renderCats();
+};
+$('cats').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  cat = b.dataset.c; renderCats();
+};
+$('amount').oninput = e => {
+  const d = e.target.value.replace(/\D/g, '').slice(0, 12);
+  e.target.value = d ? Number(d).toLocaleString('id-ID') : '';
+  $('err').textContent = '';
+};
+$('saveBtn').onclick = () => {
+  const amount = Number($('amount').value.replace(/\D/g, ''));
+  if (!amount) { $('err').textContent = 'Masukkan nominal lebih dari 0.'; $('amount').focus(); return; }
+  newId = Date.now();
+  items.push({ id: newId, type, cat, amount, note: $('note').value.trim(), date: $('date').value || todayStr() });
+  save(); render(); closeSheet(); toast('Catatan disimpan', false);
+  setTimeout(() => { newId = null; }, 700);
+};
+$('list').onclick = e => {
+  const b = e.target.closest('.del'); if (!b) return;
+  const id = Number(b.dataset.id), idx = items.findIndex(i => i.id === id);
+  if (idx < 0) return;
+  const row = b.closest('.row'); if (row.classList.contains('out')) return;
+  row.classList.add('out');
+  setTimeout(() => {
+    const k = items.findIndex(i => i.id === id); if (k < 0) return;
+    lastDeleted = items.splice(k, 1)[0];
+    save(); render(); toast('Catatan dihapus', true);
+  }, 240);
+};
+$('undo').onclick = () => {
+  if (!lastDeleted) return;
+  items.push(lastDeleted); lastDeleted = null;
+  save(); render(); $('toast').classList.remove('on');
+};
+
+function placePill(seg, anim) {
+  const pill = seg.querySelector('.pill'), b = seg.querySelector('button[aria-pressed="true"]');
+  if (!pill || !b) return;
+  pill.style.width = b.offsetWidth + 'px';
+  pill.style.transform = 'translateX(' + b.offsetLeft + 'px)';
+  if (anim) { pill.classList.remove('go'); void pill.offsetWidth; pill.classList.add('go'); }
+}
+document.querySelectorAll('.seg').forEach(s => { const p = document.createElement('span'); p.className = 'pill'; s.prepend(p); });
+const placeAll = () => { placePill($('filter')); placePill($('typeSeg')); placePill($('modeSeg')); };
+placeAll(); addEventListener('resize', placeAll); addEventListener('load', placeAll);
+
+
+/* ===== liquid fisik: tahan lalu geser ===== */
+const root = document.documentElement;
+const SKEY = 'catatan-uang-tema-v1';
+let S = { mode: 'auto', c: null, bg: null, photo: null, pl: .5, dim: 25, pos: null, hint: 0 };
+try { Object.assign(S, JSON.parse(localStorage.getItem(SKEY) || '{}')); } catch (e) {}
+const saveS = () => { try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) { toast('Foto terlalu besar untuk disimpan', false); } };
+const RM = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const B = [...document.querySelectorAll('.blob')].map((el, i) => ({ el, x: 0, y: 0, vx: 0, vy: 0, d: 0, s: 1, ph: i * 2.1, held: false }));
+const HOME = [[.1, .12], [.9, .45], [.35, .92]];
+let W = 0, H = 0;
+function size() {
+  W = innerWidth; H = innerHeight;
+  B.forEach((b, i) => { b.d = Math.min(680, Math.max(W, H) * [.85, .72, .68][i]); b.el.style.width = b.el.style.height = b.d + 'px'; });
+}
+function place(pos) { B.forEach((b, i) => { b.x = pos[i][0] * W; b.y = pos[i][1] * H; b.vx = b.vy = 0; }); }
+size(); place(S.pos || HOME);
+addEventListener('resize', () => { const n = B.map(b => [b.x / W, b.y / H]); size(); place(n); });
+
+const ptr = { x: 0, y: 0 };
+let down = null, held = null, holdT;
+let last = performance.now();
+function tick(t) {
+  const dt = Math.min((t - last) / 1000, .04); last = t;
+  for (const b of B) {
+    if (b.held) {
+      const k = 320, c = 2 * Math.sqrt(k) * .6;
+      b.vx += ((ptr.x - b.x) * k - b.vx * c) * dt;
+      b.vy += ((ptr.y - b.y) * k - b.vy * c) * dt;
+    } else {
+      if (!RM) { b.vx += Math.sin(t / 4300 + b.ph) * 40 * dt; b.vy += Math.cos(t / 5100 + b.ph * 1.7) * 40 * dt; }
+      const f = Math.exp(-1.4 * dt); b.vx *= f; b.vy *= f;
+    }
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    const m = b.d * .25;
+    if (b.x < -m || b.x > W + m) { b.x = Math.min(Math.max(b.x, -m), W + m); b.vx *= -.5; }
+    if (b.y < -m || b.y > H + m) { b.y = Math.min(Math.max(b.y, -m), H + m); b.vy *= -.5; }
+    b.s += ((b.held ? 1.12 : 1) - b.s) * (1 - Math.exp(-12 * dt));
+    const sp = Math.hypot(b.vx, b.vy), a = Math.atan2(b.vy, b.vx) * 57.2958, st = Math.min(sp / 1800, .35);
+    b.el.style.transform = `translate3d(${(b.x - b.d / 2).toFixed(2)}px,${(b.y - b.d / 2).toFixed(2)}px,0) rotate(${a.toFixed(1)}deg) scale(${((1 + st) * b.s).toFixed(3)},${((1 - st * .6) * b.s).toFixed(3)}) rotate(${(-a).toFixed(1)}deg)`;
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+const interactive = el => el.closest('button,input,label,a,.sheet,.toast');
+function grab() {
+  if (!down) return;
+  let best = null, bd = 1e9;
+  for (const b of B) { const d = Math.hypot(b.x - down.x, b.y - down.y); if (d < bd) { bd = d; best = b; } }
+  if (!best) return;
+  held = best; best.held = true; best.el.classList.add('held');
+  if (navigator.vibrate) navigator.vibrate(8);
+}
+function release() {
+  clearTimeout(holdT); down = null;
+  if (!held) return;
+  held.held = false; held.el.classList.remove('held'); held = null;
+  S.pos = B.map(b => [+(b.x / W).toFixed(3), +(b.y / H).toFixed(3)]); saveS();
+}
+addEventListener('pointerdown', e => {
+  if (interactive(e.target)) return;
+  ptr.x = e.clientX; ptr.y = e.clientY; down = { x: e.clientX, y: e.clientY };
+  clearTimeout(holdT); holdT = setTimeout(grab, e.pointerType === 'mouse' ? 0 : 220);
+});
+addEventListener('pointermove', e => {
+  ptr.x = e.clientX; ptr.y = e.clientY;
+  if (!held && down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) { clearTimeout(holdT); down = null; }
+}, { passive: true });
+addEventListener('pointerup', release);
+addEventListener('pointercancel', release);
+addEventListener('touchmove', e => { if (held) e.preventDefault(); }, { passive: false });
+
+/* ===== pengaturan tema ===== */
+const PRESETS = [['Samudra', '#4f8bff', '#a56bff', '#2fd0ff', '#cfe3ff'], ['Senja', '#ff7a59', '#ff4fa0', '#ffc15e', '#ffe3d1'],
+  ['Mint', '#2fd1a5', '#58c7ff', '#b7f06a', '#d4f7ea'], ['Sakura', '#ff8fc7', '#c18bff', '#ffc0a0', '#ffe0ef'], ['Malam', '#3b4bff', '#9a2bff', '#00c2ff', '#0b0f20']];
+const lum = h => { const n = parseInt(h.slice(1), 16); return (.299 * (n >> 16) + .587 * ((n >> 8) & 255) + .114 * (n & 255)) / 255; };
+$('sw').innerHTML = PRESETS.map((p, i) => `<button data-p="${i}" aria-label="Tema ${p[0]}" title="${p[0]}" style="background:linear-gradient(135deg,${p[1]},${p[2]},${p[3]})"></button>`).join('');
+
+function applyTheme() {
+  const st = root.style;
+  if (S.mode === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', S.mode);
+  ['--b1', '--b2', '--b3', '--bg1', '--bg2', '--bg3', '--text', '--muted'].forEach(v => st.removeProperty(v));
+  if (S.c) S.c.forEach((c, i) => st.setProperty('--b' + (i + 1), c));
+  let L = null;
+  if (S.bg) {
+    st.setProperty('--bg1', S.bg);
+    st.setProperty('--bg2', `color-mix(in srgb,${S.bg} 62%,var(--b2))`);
+    st.setProperty('--bg3', `color-mix(in srgb,${S.bg} 62%,var(--b3))`);
+    L = lum(S.bg);
+  }
+  const ph = $('photo');
+  ph.classList.toggle('on', !!S.photo); document.body.classList.toggle('hasphoto', !!S.photo);
+  if (S.photo) { ph.style.backgroundImage = `url(${S.photo})`; st.setProperty('--dim', S.dim / 100); L = S.pl * (1 - S.dim / 100); }
+  if (L !== null) {
+    const light = L > .55;
+    st.setProperty('--text', light ? '#14161f' : '#f3f5ff');
+    st.setProperty('--muted', light ? 'rgba(20,22,31,.6)' : 'rgba(243,245,255,.65)');
+  }
+}
+function syncUI() {
+  const c = S.c || ['#6f9dff', '#ff8fd0', '#ffbd70'];
+  $('pick').querySelectorAll('input').forEach(i => { const k = +i.dataset.i; i.value = k < 3 ? c[k] : (S.bg || '#cfe3ff'); });
+  $('dim').value = S.dim;
+  [...$('modeSeg').querySelectorAll('button')].forEach(b => b.setAttribute('aria-pressed', b.dataset.m === S.mode));
+  placePill($('modeSeg'));
+}
+$('gearBtn').onclick = () => { closeSheet(); syncUI(); $('scrim').classList.add('on'); $('setSheet').classList.add('on'); setTimeout(() => placePill($('modeSeg')), 50); };
+$('modeSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.mode = b.dataset.m; syncUI(); placePill($('modeSeg'), true); applyTheme(); saveS(); };
+$('sw').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const p = PRESETS[+b.dataset.p]; S.c = p.slice(1, 4); S.bg = p[4]; S.photo = null;
+  syncUI(); applyTheme(); saveS();
+};
+$('pick').oninput = e => {
+  const i = +e.target.dataset.i;
+  if (i < 3) { S.c = S.c || ['#6f9dff', '#ff8fd0', '#ffbd70']; S.c[i] = e.target.value; } else S.bg = e.target.value;
+  applyTheme(); saveS();
+};
+$('dim').oninput = e => { S.dim = +e.target.value; applyTheme(); };
+$('dim').onchange = saveS;
+$('photoOff').onclick = () => { S.photo = null; applyTheme(); saveS(); };
+$('photoIn').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => {
+    const k = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const t = document.createElement('canvas'); t.width = t.height = 8;
+    const tg = t.getContext('2d'); tg.drawImage(img, 0, 0, 8, 8);
+    const d = tg.getImageData(0, 0, 8, 8).data; let sum = 0;
+    for (let i = 0; i < d.length; i += 4) sum += .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2];
+    S.pl = sum / (64 * 255); S.photo = c.toDataURL('image/jpeg', .8); S.dim = Math.max(S.dim, 30);
+    URL.revokeObjectURL(url); syncUI(); applyTheme(); saveS();
+  };
+  img.src = url; e.target.value = '';
+};
+$('resetTheme').onclick = () => { S = Object.assign(S, { mode: 'auto', c: null, bg: null, photo: null, dim: 25 }); syncUI(); applyTheme(); saveS(); };
+$('resetPos').onclick = () => { S.pos = null; place(HOME); saveS(); };
+
+applyTheme(); syncUI();
+if (!S.hint) setTimeout(() => { toast('Tahan lalu geser latar liquid', false); S.hint = 1; saveS(); }, 900);
+
+render();
+</script>
+</body>
+</html>
